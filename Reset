@@ -1,0 +1,81 @@
+package redberyl;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Reset {
+    private final WebDriver driver;
+    private final WebDriverWait wait;
+
+    // Stable locators per contract
+    private final By searchInput = By.cssSelector("[data-testid='search']");
+    private final By teamSelect = By.cssSelector("[data-testid='team']");
+    private final By applyButton = By.cssSelector("[data-testid='apply-filters']");
+    private final By resetButton = By.cssSelector("[data-testid='reset-filters']");
+    private final By employeeNames = By.cssSelector("[data-testid='employee-name']");
+    private final By resultCount = By.cssSelector("[data-testid='result-count']");
+    private final By emptyState = By.cssSelector("[data-testid='empty-state']");
+
+    public Reset(WebDriver driver) {
+        this.driver = driver;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+    }
+
+    public void open(String url) {
+        driver.get(url);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(searchInput));
+    }
+
+    public void filterEmployees(String searchText, String teamValue) {
+        WebElement searchBox = wait.until(ExpectedConditions.visibilityOfElementLocated(searchInput));
+        searchBox.clear();
+        searchBox.sendKeys(searchText);
+
+        Select dropdown = new Select(driver.findElement(teamSelect));
+        dropdown.selectByValue(teamValue);
+
+        driver.findElement(applyButton).click();
+    }
+
+    public void clickReset() {
+        wait.until(ExpectedConditions.elementToBeClickable(resetButton)).click();
+    }
+
+    public void waitForResultCount(String expectedDigits) {
+        wait.until(ExpectedConditions.textToBe(resultCount, expectedDigits));
+    }
+
+    public String getResultCountText() {
+        return driver.findElement(resultCount).getText().trim();
+    }
+
+    public List<String> getDisplayedEmployeeNames() {
+        return driver.findElements(employeeNames)
+                .stream()
+                .map(el -> el.getText().trim())
+                .collect(Collectors.toList());
+    }
+
+    public String getEmptyStateMessage() {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(emptyState))
+                .getText()
+                .trim();
+    }
+
+    public String getSearchInputValue() {
+        return driver.findElement(searchInput).getAttribute("value");
+    }
+
+    public String getSelectedTeamValue() {
+        Select dropdown = new Select(driver.findElement(teamSelect));
+        return dropdown.getFirstSelectedOption().getAttribute("value");
+    }
+}
